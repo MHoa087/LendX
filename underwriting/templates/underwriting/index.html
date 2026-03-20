@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LEND X – Loan Underwriting</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Inter',sans-serif;background:#f0f2f5;color:#1a1a2e;}
+.app{display:flex;height:100vh;overflow:hidden;}
+.sidebar{width:190px;flex-shrink:0;background:#1a2744;display:flex;flex-direction:column;}
+.sidebar-logo{padding:22px 18px 26px;display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;font-size:17px;}
+.logo-icon{width:34px;height:34px;background:#2e5bff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+.sidebar-nav{flex:1;padding:0 10px;}
+.nav-item{display:flex;align-items:center;gap:11px;padding:10px 13px;border-radius:8px;color:#8fa8c8;font-size:13.5px;font-weight:500;cursor:pointer;transition:.15s;margin-bottom:3px;}
+.nav-item:hover{background:rgba(255,255,255,0.07);color:#fff;}
+.nav-item.active{background:#2e5bff;color:#fff;}
+.nav-item svg{width:16px;height:16px;flex-shrink:0;}
+.sidebar-bottom{padding:14px 10px 18px;border-top:1px solid rgba(255,255,255,0.07);}
+.main{flex:1;overflow:hidden;display:flex;flex-direction:column;}
+#screen-queue{flex:1;overflow:hidden;display:flex;flex-direction:column;}
+.topbar{background:#fff;padding:13px 24px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #e8ecf0;}
+.page-title{font-size:19px;font-weight:700;margin-right:4px;white-space:nowrap;}
+.topbar-controls{display:flex;align-items:center;gap:8px;flex:1;}
+.lbl{font-size:13px;color:#666;white-space:nowrap;}
+select.ctrl{padding:7px 11px;border:1px solid #d0d7df;border-radius:8px;font-size:13px;font-family:inherit;background:#fff;outline:none;cursor:pointer;}
+input.ctrl{padding:7px 11px;border:1px solid #d0d7df;border-radius:8px;font-size:13px;font-family:inherit;background:#fff;outline:none;transition:.15s;}
+input.ctrl:focus,select.ctrl:focus{border-color:#2e5bff;}
+.btn-filter{padding:7px 18px;background:#2e5bff;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;}
+.btn-filter:hover{background:#1e4aee;}
+.btn-export{padding:7px 15px;background:#fff;color:#2e9e52;border:1.5px solid #2e9e52;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;}
+.btn-export:hover{background:#e8f5e9;}
+.notif-wrap{position:relative;}
+.notif-btn{width:34px;height:34px;border:none;background:none;font-size:19px;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:8px;transition:.15s;position:relative;}
+.notif-btn:hover{background:#f0f2f5;}
+.notif-dot{position:absolute;top:5px;right:5px;width:9px;height:9px;background:#e03e4e;border-radius:50%;border:2px solid #fff;}
+.notif-dropdown{position:absolute;top:42px;right:0;width:310px;background:#fff;border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,0.14);border:1px solid #e8ecf0;z-index:500;display:none;}
+.notif-dropdown.open{display:block;}
+.notif-hdr{padding:13px 16px 9px;font-weight:700;font-size:13px;border-bottom:1px solid #f0f2f5;display:flex;align-items:center;justify-content:space-between;}
+.notif-clear{font-size:11px;color:#2e5bff;font-weight:400;cursor:pointer;}
+.notif-item{padding:11px 16px;border-bottom:1px solid #f7f8fa;display:flex;gap:10px;cursor:pointer;transition:.1s;}
+.notif-item:hover{background:#f8f9ff;}
+.notif-item:last-child{border-bottom:none;}
+.notif-ico{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+.n-green{background:#e8f5e9;}.n-yellow{background:#fff8e1;}.n-blue{background:#e3f2fd;}
+.notif-ttl{font-size:12px;font-weight:600;margin-bottom:2px;}
+.notif-desc{font-size:11px;color:#777;line-height:1.4;}
+.notif-time{font-size:10px;color:#bbb;margin-top:2px;}
+.notif-unread{border-left:3px solid #2e5bff;}
+.avatar-ico{width:34px;height:34px;border-radius:50%;background:#2e5bff;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;cursor:pointer;flex-shrink:0;}
+.queue-body{flex:1;overflow-y:auto;padding:20px 24px;}
+.table-toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.table-count{font-size:13px;color:#888;}
+.table-wrap{background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,0.06);overflow:hidden;}
+table{width:100%;border-collapse:collapse;}
+thead th{padding:12px 16px;text-align:left;font-size:11.5px;font-weight:600;color:#888;border-bottom:1px solid #f0f2f5;text-transform:uppercase;letter-spacing:.04em;}
+tbody td{padding:14px 16px;font-size:13.5px;border-bottom:1px solid #f7f8fa;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:#fafbfd;}
+.app-id{font-weight:700;font-size:12.5px;}
+.status-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:20px;font-size:11.5px;font-weight:600;white-space:nowrap;}
+.s-pending::before{content:'●';color:#e6a817;}.s-pending{background:#fff8e1;color:#e6a817;}
+.s-approved::before{content:'●';color:#2e9e52;}.s-approved{background:#e8f5e9;color:#2e9e52;}
+.s-rejected::before{content:'●';color:#e03e4e;}.s-rejected{background:#fce8ea;color:#e03e4e;}
+.s-info::before{content:'●';color:#1976d2;}.s-info{background:#e3f2fd;color:#1976d2;}
+.btn-view{padding:5px 14px;border:1px solid #d0d7df;background:#fff;border-radius:7px;font-size:12.5px;font-weight:500;cursor:pointer;transition:.15s;font-family:inherit;}
+.btn-view:hover{border-color:#2e5bff;color:#2e5bff;background:#f0f4ff;}
+.row-with-tooltip{position:relative;}
+.reason-tooltip{display:none;position:absolute;left:0;bottom:calc(100% + 6px);background:#1a2744;color:#fff;padding:8px 12px;border-radius:8px;font-size:11.5px;line-height:1.5;z-index:200;box-shadow:0 4px 16px rgba(0,0,0,0.2);pointer-events:none;min-width:200px;max-width:260px;}
+.reason-tooltip::after{content:'';position:absolute;top:100%;left:16px;border:5px solid transparent;border-top-color:#1a2744;}
+.row-with-tooltip:hover .reason-tooltip{display:block;}
+.empty-state{text-align:center;padding:60px 20px;}
+.empty-icon{font-size:52px;margin-bottom:14px;}
+.empty-title{font-size:16px;font-weight:600;color:#666;margin-bottom:6px;}
+.empty-sub{font-size:13px;color:#aaa;}
+.pagination{display:flex;justify-content:center;align-items:center;gap:6px;padding:18px 0 4px;}
+.pg-btn{min-width:36px;height:36px;border-radius:8px;border:1px solid #d0d7df;background:#fff;font-size:13.5px;cursor:pointer;transition:.15s;display:flex;align-items:center;justify-content:center;font-family:inherit;padding:0 8px;}
+.pg-btn:hover:not(:disabled){border-color:#2e5bff;color:#2e5bff;}
+.pg-btn.active{background:#2e5bff;border-color:#2e5bff;color:#fff;}
+.pg-btn:disabled{opacity:.35;cursor:not-allowed;}
+.pg-btn.text-btn{padding:0 14px;}
+.pg-ellipsis{font-size:14px;color:#aaa;padding:0 2px;}
+
+/* SCREEN 2 */
+#screen-detail{flex:1;overflow-y:auto;display:none;flex-direction:column;}
+.detail-wrap{padding:22px 28px 32px;max-width:1100px;margin:0 auto;width:100%;}
+.back-btn{display:inline-flex;align-items:center;gap:7px;padding:8px 18px;border:1px solid #d0d7df;background:#fff;border-radius:8px;font-size:13.5px;font-weight:500;cursor:pointer;transition:.15s;margin-bottom:22px;font-family:inherit;}
+.back-btn:hover{border-color:#2e5bff;color:#2e5bff;}
+.row1{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.row2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;}
+.dcard{background:#fff;border-radius:12px;padding:22px 24px;box-shadow:0 1px 5px rgba(0,0,0,0.07);}
+.card-title{font-size:15px;font-weight:700;margin-bottom:18px;color:#1a1a2e;}
+.cus-header{display:flex;align-items:center;gap:13px;margin-bottom:18px;}
+.cus-avatar{width:48px;height:48px;border-radius:50%;background:#e8ecf0;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.cus-name{font-size:16px;font-weight:700;}
+.cus-id{font-size:11.5px;color:#999;margin-top:2px;}
+.irow{margin-bottom:12px;}
+.irow:last-child{margin-bottom:0;}
+.ilbl{font-size:11.5px;color:#888;margin-bottom:2px;}
+.ival{font-size:13.5px;font-weight:500;}
+.credit-top{display:flex;flex-direction:column;align-items:center;padding-bottom:18px;border-bottom:1px solid #f0f2f5;margin-bottom:16px;}
+.score-box{width:120px;height:120px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:800;margin-bottom:12px;}
+.score-box.low{border:4px solid #2ec87a;box-shadow:0 0 0 3px rgba(46,200,122,0.12);}
+.score-box.medium{border:4px solid #f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,0.12);}
+.score-box.high{border:4px solid #ef4444;box-shadow:0 0 0 3px rgba(239,68,68,0.12);}
+.risk-badge{padding:4px 16px;border-radius:20px;font-size:12.5px;font-weight:600;margin-bottom:7px;}
+.risk-low{background:#e8f5e9;color:#2e9e52;}
+.risk-medium{background:#fff8e1;color:#e6a817;}
+.risk-high{background:#fce8ea;color:#e03e4e;}
+.pd-text{font-size:11.5px;color:#999;}
+.criteria-section-lbl{font-size:11px;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;}
+.criteria-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f7f8fa;}
+.criteria-row:last-child{border-bottom:none;}
+.criteria-lbl{font-size:12.5px;color:#555;display:flex;align-items:center;gap:6px;}
+.tag{padding:3px 10px;border-radius:10px;font-size:11px;font-weight:600;}
+.tag-ok{background:#e8f5e9;color:#2e9e52;}
+.tag-warn{background:#fff8e1;color:#e6a817;}
+.tag-bad{background:#fce8ea;color:#e03e4e;}
+.dti-bar-track{width:100%;height:5px;background:#f0f2f5;border-radius:3px;overflow:hidden;margin-top:4px;}
+.dti-bar-fill{height:100%;border-radius:3px;}
+.loan-amount-display{font-size:22px;font-weight:800;color:#2e5bff;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid #f0f2f5;}
+.loan-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.loan-item{background:#f8f9fb;border-radius:8px;padding:11px 13px;border:1px solid #edf0f4;}
+.loan-item-lbl{font-size:10.5px;color:#888;margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em;}
+.loan-item-val{font-size:14px;font-weight:700;color:#1a1a2e;}
+.loan-item-val.muted{color:#e6a817;}
+.loan-item.full{grid-column:1/-1;}
+.income-big{font-size:24px;font-weight:800;color:#2e5bff;margin-bottom:14px;}
+.doc-item{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border:1px solid #edf0f4;border-radius:8px;margin-bottom:8px;transition:.15s;}
+.doc-item:last-child{margin-bottom:0;}
+.doc-item:hover{border-color:#2e5bff;background:#f8f9ff;}
+.doc-left{display:flex;align-items:center;gap:9px;font-size:13.5px;font-weight:500;}
+.btn-doc-view{padding:5px 14px;border:1px solid #d0d7df;background:#fff;border-radius:6px;font-size:12.5px;cursor:pointer;font-family:inherit;transition:.15s;font-weight:500;}
+.btn-doc-view:hover{border-color:#2e5bff;color:#2e5bff;}
+.action-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+.btn-approve{padding:14px;background:#2e9e52;color:#fff;border:none;border-radius:8px;font-size:14.5px;font-weight:600;cursor:pointer;font-family:inherit;}
+.btn-approve:hover{background:#27863f;}
+.btn-reject{padding:14px;background:#e03e4e;color:#fff;border:none;border-radius:8px;font-size:14.5px;font-weight:600;cursor:pointer;font-family:inherit;}
+.btn-reject:hover{background:#c72d3b;}
+.btn-request{padding:14px;background:#90caf9;color:#0d47a1;border:none;border-radius:8px;font-size:14.5px;font-weight:600;cursor:pointer;font-family:inherit;}
+.btn-request:hover{background:#64b5f6;}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:none;align-items:center;justify-content:center;z-index:1000;padding:20px;}
+.modal-overlay.open{display:flex;}
+.pdf-modal{background:#fff;border-radius:14px;width:580px;max-width:100%;box-shadow:0 20px 60px rgba(0,0,0,0.25);display:flex;flex-direction:column;max-height:88vh;}
+.pdf-modal-hdr{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;border-bottom:1px solid #f0f2f5;flex-shrink:0;}
+.pdf-modal-title{font-size:13.5px;font-weight:600;}
+.pdf-modal-icons{display:flex;gap:6px;}
+.pdf-ico-btn{width:29px;height:29px;border:none;background:none;cursor:pointer;font-size:15px;color:#666;display:flex;align-items:center;justify-content:center;border-radius:5px;transition:.12s;}
+.pdf-ico-btn:hover{background:#f0f2f5;}
+.pdf-viewport{flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;background:#dde2ea;padding:22px;min-height:280px;}
+.pdf-inner{transition:transform .2s ease;transform-origin:center top;}
+.pdf-footer{padding:11px 18px;border-top:1px solid #f0f2f5;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;gap:8px;flex-wrap:wrap;}
+.pdf-nav-btns{display:flex;align-items:center;gap:6px;}
+.pdf-pg-btn{padding:5px 13px;border:1px solid #d0d7df;background:#fff;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;font-family:inherit;transition:.15s;}
+.pdf-pg-btn:hover:not(:disabled){border-color:#2e5bff;color:#2e5bff;}
+.pdf-pg-btn.active{background:#2e5bff;border-color:#2e5bff;color:#fff;}
+.pdf-pg-btn:disabled{opacity:.38;cursor:not-allowed;}
+.zoom-area{display:flex;align-items:center;gap:5px;}
+.zoom-sel{padding:4px 7px;border:1px solid #d0d7df;border-radius:6px;font-size:11.5px;font-family:inherit;cursor:pointer;}
+.zoom-btn{width:25px;height:25px;border:1px solid #d0d7df;background:#fff;border-radius:5px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:.1s;line-height:1;}
+.zoom-btn:hover{border-color:#2e5bff;color:#2e5bff;}
+.btn-close-pdf{padding:6px 18px;background:#2e5bff;color:#fff;border:none;border-radius:7px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;}
+.decision-modal{background:#fff;border-radius:14px;width:430px;max-width:100%;padding:26px;box-shadow:0 20px 60px rgba(0,0,0,0.25);}
+.decision-title{font-size:17px;font-weight:700;margin-bottom:5px;}
+.decision-lbl{font-size:13.5px;color:#555;margin-bottom:9px;}
+.decision-ta{width:100%;padding:11px 13px;border:1px solid #d0d7df;border-radius:8px;font-size:13.5px;font-family:inherit;resize:none;height:106px;outline:none;background:#f8f9fb;transition:.15s;}
+.decision-ta:focus{border-color:#2e5bff;background:#fff;}
+.decision-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;}
+.btn-bk{padding:12px;background:#2e9e52;color:#fff;border:none;border-radius:8px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit;}
+.btn-bk:hover{background:#27863f;}
+.btn-ok{padding:12px;background:#2e5bff;color:#fff;border:none;border-radius:8px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit;}
+.btn-ok:hover{background:#1e4aee;}
+.success-modal{background:#fff;border-radius:14px;width:390px;max-width:100%;padding:34px 26px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.25);}
+.success-ico{width:58px;height:58px;border-radius:50%;color:#fff;font-size:26px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;}
+.success-title{font-size:19px;font-weight:700;margin-bottom:7px;}
+.success-sub{font-size:13.5px;color:#777;margin-bottom:22px;}
+.btn-ok-s{width:100%;padding:13px;background:#2e5bff;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;}
+.btn-ok-s:hover{background:#1e4aee;}
+.toast{position:fixed;bottom:26px;right:26px;padding:12px 18px;border-radius:10px;font-size:13.5px;font-weight:500;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,0.2);z-index:9999;opacity:0;pointer-events:none;transition:opacity .3s;}
+.toast.show{opacity:1;}
+.toast.success{background:#2e9e52;}
+.toast.info{background:#1976d2;}
+.id-card-wrap{background:#fff;border-radius:10px;padding:18px;width:420px;box-shadow:0 2px 8px rgba(0,0,0,0.1);}
+.id-card{background:linear-gradient(135deg,#ddeeff,#c8dcf5);border-radius:10px;padding:16px 20px;border:2px solid #b8cfe8;}
+.id-card-title{text-align:center;font-weight:700;color:#1a4a8a;font-size:13.5px;margin-bottom:12px;border-bottom:2px solid #a0bcd8;padding-bottom:8px;}
+.id-card-body{display:flex;gap:13px;}
+.id-photo{width:68px;height:86px;background:#9aacbb;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:32px;flex-shrink:0;}
+.id-field{margin-bottom:7px;font-size:11.5px;color:#333;}
+.id-field span{border-bottom:1px dotted #999;display:inline-block;width:145px;}
+.id-back{background:linear-gradient(135deg,#ddeeff,#c8dcf5);border-radius:10px;padding:16px 20px;border:2px solid #b8cfe8;}
+.income-doc{background:#fff;border-radius:8px;padding:18px;border:2px solid #c8dcf5;position:relative;width:420px;}
+.doc-table{width:100%;border-collapse:collapse;font-size:11.5px;margin:9px 0;}
+.doc-table th{background:#1a4a8a;color:#fff;padding:6px 9px;text-align:left;}
+.doc-table td{padding:6px 9px;border-bottom:1px solid #eee;}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-logo"><div class="logo-icon">&#127963;</div>LEND X</div>
+    <nav class="sidebar-nav">
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Dashboard
+      </div>
+      <div class="nav-item active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>Underwriting
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Application
+      </div>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>Logout
+      </div>
+    </div>
+  </aside>
+  <main class="main">
+    <div id="screen-queue" style="display:flex;">
+      <div class="topbar">
+        <div class="page-title">Loan Underwriting Queue</div>
+        <div class="topbar-controls">
+          <span class="lbl">Status:</span>
+          <select class="ctrl" id="sf-status" onchange="filterTable()">
+            <option value="All">All</option>
+            <option value="Pending">Pending</option>
+            <option value="Approved">Approved</option>
+            <option value="Rejected">Rejected</option>
+            <option value="More Info">More Info</option>
+          </select>
+          <input class="ctrl" type="text" id="sf-search" placeholder="Tìm tên, mã, điểm..." oninput="filterTable()" style="width:200px;">
+          <button class="btn-filter" onclick="filterTable()">Filter</button>
+          <button class="btn-export" onclick="exportExcel()">&#11015; Export Excel</button>
+        </div>
+        <div class="notif-wrap">
+          <button class="notif-btn" onclick="toggleNotif(event)">&#128276;<span class="notif-dot" id="notif-dot"></span></button>
+          <div class="notif-dropdown" id="notif-dd">
+            <div class="notif-hdr">Thông báo <span class="notif-clear" onclick="clearNotifs()">Đánh dấu đã đọc</span></div>
+            <div class="notif-item notif-unread"><div class="notif-ico n-green">&#128196;</div><div><div class="notif-ttl">2 ho so moi vua cap nhat</div><div class="notif-desc">LN049 - Tran Thi Mai va LN050 - Ngo Van Phat vua nop don vay moi.</div><div class="notif-time">2 phut truoc</div></div></div>
+            <div class="notif-item notif-unread"><div class="notif-ico n-yellow">&#9888;&#65039;</div><div><div class="notif-ttl">1 ho so can xem xet gap</div><div class="notif-desc">LN031 - Hoang Van Tuan diem thap (420), can review truoc 17:00.</div><div class="notif-time">15 phut truoc</div></div></div>
+            <div class="notif-item"><div class="notif-ico n-blue">&#9989;</div><div><div class="notif-ttl">Scoring model cap nhat</div><div class="notif-desc">Model v2.5 da deploy thanh cong, AUC tang +2.1%.</div><div class="notif-time">1 gio truoc</div></div></div>
+            <div class="notif-item"><div class="notif-ico n-green">&#128203;</div><div><div class="notif-ttl">Bao cao hang ngay san sang</div><div class="notif-desc">Bao cao 19/03/2026: 47 don, ty le duyet 68%.</div><div class="notif-time">2 gio truoc</div></div></div>
+          </div>
+        </div>
+        <div class="avatar-ico">A</div>
+      </div>
+      <div class="queue-body">
+        <div class="table-toolbar"><div class="table-count" id="table-count"></div></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Application ID</th><th>Customer Name</th><th>Loan Amount</th>
+              <th>Credit Score</th><th>Status</th><th>Action</th>
+            </tr></thead>
+            <tbody id="table-body"></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="pagination"></div>
+      </div>
+    </div>
+    <div id="screen-detail">
+      <div class="detail-wrap">
+        <button class="back-btn" onclick="goScreen('queue')">&#8592; Back</button>
+        <div class="row1" id="detail-row1"></div>
+        <div class="row2" id="detail-row2"></div>
+        <div class="action-row">
+          <button class="btn-approve" onclick="openApproveModal()">Approve</button>
+          <button class="btn-reject" onclick="openRejectModal()">Reject</button>
+          <button class="btn-request" onclick="openRequestModal()">Request More Info</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="modal-overlay" id="modal-cccd">
+  <div class="pdf-modal">
+    <div class="pdf-modal-hdr">
+      <span class="pdf-modal-title">CCCD.pdf</span>
+      <div class="pdf-modal-icons">
+        <button class="pdf-ico-btn" onclick="downloadCCCD()">&#11015;</button>
+        <button class="pdf-ico-btn" onclick="closeModal('modal-cccd')">&#10005;</button>
+      </div>
+    </div>
+    <div class="pdf-viewport" id="cccd-vp"><div class="pdf-inner" id="cccd-inner"></div></div>
+    <div class="pdf-footer">
+      <div class="pdf-nav-btns">
+        <button class="pdf-pg-btn" id="cccd-prev" onclick="cccdNav(-1)">&#8592; Prev</button>
+        <button class="pdf-pg-btn active" id="cccd-p1" onclick="cccdGoto(1)">1</button>
+        <button class="pdf-pg-btn" id="cccd-p2" onclick="cccdGoto(2)">2</button>
+        <button class="pdf-pg-btn" id="cccd-next" onclick="cccdNav(1)">Next &#8594;</button>
+      </div>
+      <div class="zoom-area">
+        <select class="zoom-sel" id="cccd-zs" onchange="cccdSetZoom(this.value)">
+          <option value="0.75">75%</option><option value="1" selected>100%</option>
+          <option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option>
+        </select>
+        <button class="zoom-btn" onclick="cccdZoomStep(-1)">&#8722;</button>
+        <button class="zoom-btn" onclick="cccdZoomStep(1)">+</button>
+      </div>
+      <button class="btn-close-pdf" onclick="closeModal('modal-cccd')">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-income">
+  <div class="pdf-modal">
+    <div class="pdf-modal-hdr">
+      <span class="pdf-modal-title">Income_proof.pdf</span>
+      <div class="pdf-modal-icons">
+        <button class="pdf-ico-btn" onclick="downloadIncome()">&#11015;</button>
+        <button class="pdf-ico-btn" onclick="closeModal('modal-income')">&#10005;</button>
+      </div>
+    </div>
+    <div class="pdf-viewport" id="income-vp"><div class="pdf-inner" id="income-inner"></div></div>
+    <div class="pdf-footer">
+      <div class="pdf-nav-btns">
+        <button class="pdf-pg-btn" id="income-prev" onclick="incomeNav(-1)">&#8592; Prev</button>
+        <button class="pdf-pg-btn active" id="income-p1" onclick="incomeGoto(1)">1</button>
+        <button class="pdf-pg-btn" id="income-p2" onclick="incomeGoto(2)">2</button>
+        <button class="pdf-pg-btn" id="income-next" onclick="incomeNav(1)">Next &#8594;</button>
+      </div>
+      <div class="zoom-area">
+        <select class="zoom-sel" id="income-zs" onchange="incomeSetZoom(this.value)">
+          <option value="0.75">75%</option><option value="1" selected>100%</option>
+          <option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option>
+        </select>
+        <button class="zoom-btn" onclick="incomeZoomStep(-1)">&#8722;</button>
+        <button class="zoom-btn" onclick="incomeZoomStep(1)">+</button>
+      </div>
+      <button class="btn-close-pdf" onclick="closeModal('modal-income')">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-approve">
+  <div class="success-modal">
+    <div class="success-ico" style="background:#2e9e52;">&#10003;</div>
+    <div class="success-title">Loan Approved Successfully</div>
+    <div class="success-sub">This loan application has been approved.</div>
+    <button class="btn-ok-s" onclick="confirmApprove()">OK</button>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-reject">
+  <div class="decision-modal">
+    <div class="decision-title">Decision</div>
+    <div class="decision-lbl">Reason for Rejection</div>
+    <textarea class="decision-ta" id="reject-reason" placeholder="Provide detailed reasons for rejecting this application..."></textarea>
+    <div class="decision-btns">
+      <button class="btn-bk" onclick="closeModal('modal-reject')">BACK</button>
+      <button class="btn-ok" onclick="confirmReject()">OK</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-request">
+  <div class="decision-modal">
+    <div class="decision-title">Decision</div>
+    <div class="decision-lbl">Additional Information</div>
+    <textarea class="decision-ta" id="request-info" placeholder="List of information required..."></textarea>
+    <div class="decision-btns">
+      <button class="btn-bk" onclick="closeModal('modal-request')">Back</button>
+      <button class="btn-ok" onclick="confirmRequest()">Send request</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// --- PHẦN KẾT HỢP DỮ LIỆU TỪ DJANGO ---
+const rawDataFromDjango = {{ apps_json|safe }};
+
+const allApps = rawDataFromDjango.map(a => ({
+    id: a.app_id,
+    name: a.name,
+    amount: a.amount,
+    score: a.score,
+    status: a.status,
+    risk: a.risk,
+    income: a.income,
+    occupation: a.occupation,
+    company: a.company,
+    email: a.email,
+    phone: a.phone,
+    cmnd: a.cmnd,
+    address: a.address,
+    customerId: a.customer_id,
+    pd: a.pd,
+    term: a.term,
+    rate: a.rate,
+    purpose: a.purpose,
+    monthlyPayment: a.monthly_payment,
+    dti: a.dti,
+    workYrs: a.work_yrs,
+    badDebt: a.bad_debt,
+    submittedDate: a.submitted_date,
+    rejectReason: a.reject_reason || '',
+    requestInfo: a.request_info || ''
+}));
+// ---------------------------------------
+
+const ITEMS=10;
+let currentPage=1;
+let currentApp=null;
+let cccdPage=1,cccdZoom=1;
+let incomeCurrentPage=1,incomeZoom=1;
+const ZOOM_STEPS=[0.75,1,1.25,1.5,2];
+
+function fmt(n){return n.toLocaleString('vi-VN');}
+function scClass(s){return s==='Approved'?'s-approved':s==='Rejected'?'s-rejected':s==='More Info'?'s-info':'s-pending';}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function getFiltered(){
+  const sf=document.getElementById('sf-status').value;
+  const sq=document.getElementById('sf-search').value.trim().toLowerCase();
+  return allApps.filter(a=>{
+    if(sf!=='All'&&a.status!==sf) return false;
+    if(sq&&!a.name.toLowerCase().includes(sq)&&!a.id.toLowerCase().includes(sq)&&!String(a.score).includes(sq)) return false;
+    return true;
+  });
+}
+
+function renderTable(){
+  const filtered=getFiltered();
+  const total=filtered.length;
+  const totalPages=Math.max(1,Math.ceil(total/ITEMS));
+  if(currentPage>totalPages) currentPage=totalPages;
+  const start=(currentPage-1)*ITEMS;
+  const items=filtered.slice(start,start+ITEMS);
+  document.getElementById('table-count').textContent='Hiển thị '+(Math.min(start+1,total))+'\u2013'+(Math.min(start+ITEMS,total))+' trong '+total+' hồ sơ';
+  const tbody=document.getElementById('table-body');
+  if(items.length===0){
+    tbody.innerHTML='<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">&#128269;</div><div class="empty-title">No applications found</div><div class="empty-sub">Khong tim thay ho so phu hop. Thu thay doi bo loc hoac tu khoa.</div></div></td></tr>';
+  } else {
+    tbody.innerHTML=items.map(a=>{
+      let tip='';
+      if(a.status==='Rejected'&&a.rejectReason) tip='<div class="reason-tooltip">&#10060; Lý do từ chối: '+esc(a.rejectReason)+'</div>';
+      else if(a.status==='More Info'&&a.requestInfo) tip='<div class="reason-tooltip">&#128203; Yêu cầu thêm: '+esc(a.requestInfo)+'</div>';
+      return '<tr><td class="app-id">'+a.id+'</td><td class="row-with-tooltip">'+a.name+tip+'</td><td>'+fmt(a.amount)+'</td><td>'+a.score+'</td><td><span class="status-badge '+scClass(a.status)+'">'+a.status+'</span></td><td><button class="btn-view" onclick="viewApp(\''+a.id+'\')">View</button></td></tr>';
+    }).join('');
+  }
+  renderPagination(currentPage,totalPages);
+}
+
+function renderPagination(cur,total){
+  const pg=document.getElementById('pagination');
+  if(total<=1){pg.innerHTML='';return;}
+  let html='';
+  html+='<button class="pg-btn text-btn" '+(cur===1?'disabled':'')+' onclick="changePage('+(cur-1)+')">Previous</button>';
+  const pages=new Set([1,Math.max(1,cur-1),cur,Math.min(total,cur+1),total]);
+  const sorted=[...pages].sort((a,b)=>a-b);
+  let prev=0;
+  sorted.forEach(p=>{
+    if(prev&&p-prev>1) html+='<span class="pg-ellipsis">\u2026</span>';
+    html+='<button class="pg-btn '+(p===cur?'active':'')+'" onclick="changePage('+p+')">'+p+'</button>';
+    prev=p;
+  });
+  html+='<button class="pg-btn text-btn" '+(cur===total?'disabled':'')+' onclick="changePage('+(cur+1)+')">Next</button>';
+  pg.innerHTML=html;
+}
+
+function changePage(p){
+  const tot=Math.max(1,Math.ceil(getFiltered().length/ITEMS));
+  if(p<1||p>tot) return;
+  currentPage=p;renderTable();
+}
+function filterTable(){currentPage=1;renderTable();}
+
+function goScreen(s){
+  document.getElementById('screen-queue').style.display=s==='queue'?'flex':'none';
+  document.getElementById('screen-detail').style.display=s==='detail'?'flex':'none';
+  if(s==='queue') renderTable();
+}
+
+function viewApp(id){
+  currentApp=allApps.find(a=>a.id===id);
+  if(!currentApp) return;
+  const a=currentApp;
+  const sc=a.risk;
+  const riskLabel=sc==='low'?'Low Risk':sc==='medium'?'Medium Risk':'High Risk';
+  const dtiColor=a.dti<=30?'#2e9e52':a.dti<=45?'#f59e0b':'#e03e4e';
+  const dtiTagCls=a.dti<=30?'tag tag-ok':a.dti<=45?'tag tag-warn':'tag tag-bad';
+  const badTagCls=a.badDebt==='Không'?'tag tag-ok':'tag tag-bad';
+  const badLabel=a.badDebt==='Không'?'Không có':'Có nợ xấu';
+
+  document.getElementById('detail-row1').innerHTML=
+    '<div class="dcard">'+
+      '<div class="card-title">Personal Information</div>'+
+      '<div class="cus-header"><div class="cus-avatar">&#128100;</div><div><div class="cus-name">'+a.name+'</div><div class="cus-id">'+a.customerId+'</div></div></div>'+
+      '<div class="irow"><div class="ilbl">Phone Number:</div><div class="ival">'+a.phone+'</div></div>'+
+      '<div class="irow"><div class="ilbl">Email:</div><div class="ival"><a href="mailto:'+a.email+'" style="color:#2e5bff;text-decoration:none;">'+a.email+'</a></div></div>'+
+      '<div class="irow"><div class="ilbl">ID/CMND:</div><div class="ival">'+a.cmnd+'</div></div>'+
+      '<div class="irow"><div class="ilbl">Current Address:</div><div class="ival">'+a.address+'</div></div>'+
+      '<div class="irow"><div class="ilbl">Ngày nộp hồ sơ:</div><div class="ival">'+a.submittedDate+'</div></div>'+
+    '</div>'+
+    '<div class="dcard">'+
+      '<div class="card-title">Credit Score</div>'+
+      '<div class="credit-top">'+
+        '<div class="score-box '+sc+'">'+a.score+'</div>'+
+        '<div class="risk-badge risk-'+sc+'">'+riskLabel+'</div>'+
+        '<div class="pd-text">Probability of Default: '+a.pd+'</div>'+
+      '</div>'+
+      '<div class="criteria-section-lbl">Tiêu chí đánh giá</div>'+
+      '<div class="criteria-row"><span class="criteria-lbl">&#128308; No xau (CIC)</span><span class="'+badTagCls+'">'+badLabel+'</span></div>'+
+      '<div class="criteria-row" style="flex-direction:column;align-items:stretch;gap:6px;">'+
+        '<div style="display:flex;align-items:center;justify-content:space-between;"><span class="criteria-lbl">&#128202; DTI Ratio (No/Thu nhap)</span><span class="'+dtiTagCls+'">'+a.dti+'%</span></div>'+
+        '<div class="dti-bar-track"><div class="dti-bar-fill" style="width:'+Math.min(a.dti,100)+'%;background:'+dtiColor+'"></div></div>'+
+        '<div style="font-size:10.5px;color:#aaa;">Tra gop/thang: '+fmt(a.monthlyPayment)+' VND &nbsp;/&nbsp; Thu nhap: '+fmt(a.income)+' VND</div>'+
+      '</div>'+
+    '</div>';
+
+  document.getElementById('detail-row2').innerHTML=
+    '<div class="dcard">'+
+      '<div class="card-title">&#128176; Loan Account Information</div>'+
+      '<div class="loan-amount-display">&#273;'+fmt(a.amount)+'</div>'+
+      '<div class="loan-grid">'+
+        '<div class="loan-item"><div class="loan-item-lbl">Ky han vay</div><div class="loan-item-val">'+a.term+' thang</div></div>'+
+        '<div class="loan-item"><div class="loan-item-lbl">Lai suat du kien</div><div class="loan-item-val">'+a.rate+'%/nam</div></div>'+
+        '<div class="loan-item full"><div class="loan-item-lbl">Tra gop hang thang</div><div class="loan-item-val muted">~'+fmt(a.monthlyPayment)+' VND</div></div>'+
+        '<div class="loan-item full"><div class="loan-item-lbl">Muc dich vay</div><div class="loan-item-val" style="font-size:13px;">'+a.purpose+'</div></div>'+
+      '</div>'+
+    '</div>'+
+    '<div class="dcard">'+
+      '<div class="card-title">Financial Information</div>'+
+      '<div class="income-big">&#273;'+fmt(a.income)+'</div>'+
+      '<div class="irow"><div class="ilbl">Occupation:</div><div class="ival">'+a.occupation+'</div></div>'+
+      '<div class="irow"><div class="ilbl">Company Name:</div><div class="ival">'+a.company+'</div></div>'+
+      '<div class="irow"><div class="ilbl">Thâm niên:</div><div class="ival">'+a.workYrs+'</div></div>'+
+    '</div>'+
+    '<div class="dcard">'+
+      '<div class="card-title">Documents</div>'+
+      '<div class="doc-item"><div class="doc-left"><span style="color:#e03e4e;font-size:17px;">&#128196;</span><span>CCCD.pdf</span></div><button class="btn-doc-view" onclick="openCCCD()">View</button></div>'+
+      '<div class="doc-item"><div class="doc-left"><span style="color:#e03e4e;font-size:17px;">&#128196;</span><span>Income_proof.pdf</span></div><button class="btn-doc-view" onclick="openIncome()">View</button></div>'+
+    '</div>';
+
+  goScreen('detail');
+}
+
+function exportExcel(){
+  const filtered=getFiltered();
+  const rows=filtered.map(a=>({'Application ID':a.id,'Ten KH':a.name,'So tien vay':a.amount,'Credit Score':a.score,'Trang thai':a.status,'DTI (%)':a.dti,'Thu nhap/thang':a.income,'Nghe nghiep':a.occupation,'Ky han (thang)':a.term,'Lai suat (%)':a.rate,'Muc dich vay':a.purpose}));
+  const ws=XLSX.utils.json_to_sheet(rows);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Underwriting Queue');
+  XLSX.writeFile(wb,'LendX_Export_'+new Date().toISOString().slice(0,10)+'.xlsx');
+  showToast('✅ Xuất file Excel thành công!','success');
+}
+
+function toggleNotif(e){e.stopPropagation();document.getElementById('notif-dd').classList.toggle('open');}
+function clearNotifs(){document.querySelectorAll('.notif-unread').forEach(el=>el.classList.remove('notif-unread'));document.getElementById('notif-dot').style.display='none';document.getElementById('notif-dd').classList.remove('open');}
+document.addEventListener('click',()=>document.getElementById('notif-dd').classList.remove('open'));
+
+function buildCCCDPage(p){
+  if(p===1) return '<div class="id-card-wrap"><div class="id-card"><div class="id-card-title">ID DEMO CARD</div><div class="id-card-body"><div class="id-photo">&#129489;</div><div style="flex:1"><div class="id-field">Ho va ten: <span></span></div><div class="id-field">Ngay sinh: <span></span></div><div class="id-field">Gioi tinh: <span></span></div><div class="id-field">Dia chi: <span></span></div><div class="id-field"><span style="width:200px"></span></div></div></div></div></div>';
+  let bars='';for(let i=0;i<65;i++){const h=18+Math.random()*28;const w=Math.random()>.3?2:3;bars+='<div style="height:'+h+'px;width:'+w+'px;margin:0 1px;background:#1a1a2e;display:inline-block;vertical-align:bottom"></div>';}
+  return '<div class="id-card-wrap"><div class="id-back"><div class="id-card-title">ID DEMO CARD</div><p style="font-size:11px;color:#555;text-align:center;margin-bottom:10px">Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p><div style="text-align:center;margin:12px 0 6px">'+bars+'</div><div style="text-align:center;font-size:11px;font-family:monospace;margin-top:4px">1 2 3 4 5 6 7 8 9 0</div><div style="text-align:right;font-weight:800;color:#1a4a8a;font-size:12px;margin-top:8px">DEMO ONLY</div></div></div>';
+}
+function applyZoom(el,z){el.style.transform='scale('+z+')';}
+function updateCCCDbtns(){document.getElementById('cccd-p1').className='pdf-pg-btn'+(cccdPage===1?' active':'');document.getElementById('cccd-p2').className='pdf-pg-btn'+(cccdPage===2?' active':'');document.getElementById('cccd-prev').disabled=cccdPage===1;document.getElementById('cccd-next').disabled=cccdPage===2;}
+function renderCCCD(){document.getElementById('cccd-inner').innerHTML=buildCCCDPage(cccdPage);applyZoom(document.getElementById('cccd-inner'),cccdZoom);updateCCCDbtns();}
+function openCCCD(){cccdPage=1;cccdZoom=1;document.getElementById('cccd-zs').value='1';renderCCCD();document.getElementById('modal-cccd').classList.add('open');}
+function cccdGoto(p){cccdPage=p;renderCCCD();}
+function cccdNav(d){const np=cccdPage+d;if(np>=1&&np<=2){cccdPage=np;renderCCCD();}}
+function cccdSetZoom(v){cccdZoom=parseFloat(v);applyZoom(document.getElementById('cccd-inner'),cccdZoom);}
+function cccdZoomStep(d){let i=ZOOM_STEPS.indexOf(cccdZoom);if(i===-1)i=1;i=Math.max(0,Math.min(ZOOM_STEPS.length-1,i+d));cccdZoom=ZOOM_STEPS[i];document.getElementById('cccd-zs').value=cccdZoom;applyZoom(document.getElementById('cccd-inner'),cccdZoom);}
+function downloadCCCD(){const svg="<svg xmlns='http://www.w3.org/2000/svg' width='500' height='320'><rect width='500' height='320' fill='#ddeeff' rx='12'/><text x='250' y='45' text-anchor='middle' font-size='17' font-weight='bold' fill='#1a4a8a'>ID DEMO CARD</text><rect x='28' y='65' width='78' height='98' rx='6' fill='#9aacbb'/><text x='125' y='95' font-size='12' fill='#333'>Ho va ten: ......................</text><text x='125' y='117' font-size='12' fill='#333'>Ngay sinh: ......................</text><text x='125' y='139' font-size='12' fill='#333'>Gioi tinh: ......................</text></svg>";const blob=new Blob([svg],{type:'image/svg+xml'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='CCCD_demo.svg';a.click();URL.revokeObjectURL(url);showToast('⬇ Đã tải CCCD về máy','info');}
+
+function buildIncomePage(p){
+  if(p===1) return '<div class="income-doc"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #eee"><div><div style="font-weight:700;font-size:13px">ABC COMPANY LTD.</div><div style="font-size:10px;color:#777">123 Nguyen Hue St., Ho Chi Minh City</div></div><div style="font-size:10px;text-align:right;color:#666"><div>Dept: Human Resources</div><div>Date: 01/05/2026</div></div></div><div style="text-align:center;font-weight:700;font-size:12px;margin-bottom:10px">INCOME VERIFICATION - DEMO DOCUMENT</div><table class="doc-table"><tr><th>Description</th><th>Amount</th></tr><tr><td>Monthly Salary:</td><td>25,000,000 VND</td></tr><tr><td>Bonus/Allowance:</td><td>3,000,000 VND</td></tr><tr><td><strong>Total Monthly Income:</strong></td><td><strong>28,000,000 VND</strong></td></tr></table><div style="font-size:11px;color:#555;line-height:1.7"><span style="display:inline-block;width:130px;color:#888">Position:</span>Software Engineer<br><span style="display:inline-block;width:130px;color:#888">Employment Status:</span>Full-time</div><div style="font-size:10px;color:#999;border-top:1px solid #eee;padding-top:6px;margin-top:8px">For system demonstration purposes only.</div><div style="position:absolute;right:18px;top:45%;transform:rotate(-15deg);border:3px solid #c0392b;color:#c0392b;padding:4px 10px;border-radius:4px;font-weight:800;font-size:12px;opacity:.7">DEMO ONLY</div></div>';
+  return '<div class="income-doc" style="text-align:center;padding:36px 20px"><div style="font-size:34px;margin-bottom:12px">&#128203;</div><div style="font-size:13px;color:#888;font-weight:600">Page 2 - Additional Employment Verification</div><div style="font-size:11px;color:#aaa;margin-top:5px">(Demo - page 2 of 2)</div></div>';
+}
+function updateIncomebtns(){document.getElementById('income-p1').className='pdf-pg-btn'+(incomeCurrentPage===1?' active':'');document.getElementById('income-p2').className='pdf-pg-btn'+(incomeCurrentPage===2?' active':'');document.getElementById('income-prev').disabled=incomeCurrentPage===1;document.getElementById('income-next').disabled=incomeCurrentPage===2;}
+function renderIncome(){document.getElementById('income-inner').innerHTML=buildIncomePage(incomeCurrentPage);applyZoom(document.getElementById('income-inner'),incomeZoom);updateIncomebtns();}
+function openIncome(){incomeCurrentPage=1;incomeZoom=1;document.getElementById('income-zs').value='1';renderIncome();document.getElementById('modal-income').classList.add('open');}
+function incomeGoto(p){incomeCurrentPage=p;renderIncome();}
+function incomeNav(d){const np=incomeCurrentPage+d;if(np>=1&&np<=2){incomeCurrentPage=np;renderIncome();}}
+function incomeSetZoom(v){incomeZoom=parseFloat(v);applyZoom(document.getElementById('income-inner'),incomeZoom);}
+function incomeZoomStep(d){let i=ZOOM_STEPS.indexOf(incomeZoom);if(i===-1)i=1;i=Math.max(0,Math.min(ZOOM_STEPS.length-1,i+d));incomeZoom=ZOOM_STEPS[i];document.getElementById('income-zs').value=incomeZoom;applyZoom(document.getElementById('income-inner'),incomeZoom);}
+function downloadIncome(){const svg="<svg xmlns='http://www.w3.org/2000/svg' width='500' height='300'><rect width='500' height='300' fill='#f0f4ff' rx='12'/><text x='250' y='38' text-anchor='middle' font-size='13' font-weight='bold' fill='#1a4a8a'>INCOME VERIFICATION - DEMO</text><text x='38' y='97' font-size='11' fill='#333'>Monthly Salary: 25,000,000 VND</text><text x='38' y='118' font-size='11' fill='#333'>Bonus: 3,000,000 VND</text><text x='38' y='140' font-size='12' font-weight='bold' fill='#1a4a8a'>Total: 28,000,000 VND</text></svg>";const blob=new Blob([svg],{type:'image/svg+xml'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='Income_proof_demo.svg';a.click();URL.revokeObjectURL(url);showToast('⬇ Đã tải Income_proof về máy','info');}
+
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+function openApproveModal(){document.getElementById('modal-approve').classList.add('open');}
+function openRejectModal(){document.getElementById('reject-reason').value='';document.getElementById('modal-reject').classList.add('open');}
+function openRequestModal(){document.getElementById('request-info').value='';document.getElementById('modal-request').classList.add('open');}
+function confirmApprove(){closeModal('modal-approve');if(currentApp)currentApp.status='Approved';showToast('✓ Hồ sơ '+currentApp.id+' đã được phê duyệt!','success');goScreen('queue');}
+function confirmReject(){const r=document.getElementById('reject-reason').value.trim();closeModal('modal-reject');if(currentApp){currentApp.status='Rejected';currentApp.rejectReason=r||'Không đủ điều kiện vay.';}showToast('✗ Hồ sơ '+currentApp.id+' đã bị từ chối.','success');goScreen('queue');}
+function confirmRequest(){const r=document.getElementById('request-info').value.trim();closeModal('modal-request');if(currentApp){currentApp.status='More Info';currentApp.requestInfo=r||'Cần bổ sung tài liệu.';}showToast('📨 Đã gửi yêu cầu đến khách hàng.','info');goScreen('queue');}
+function showToast(msg,type){const t=document.getElementById('toast');t.textContent=msg;t.className='toast '+type+' show';setTimeout(()=>{t.className='toast';},3000);}
+document.querySelectorAll('.modal-overlay').forEach(o=>{o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');});});
+
+renderTable();
+</script>
+</body>
+</html>
